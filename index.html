@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark"><title>Telegram в MAX</title>
-<link rel="stylesheet" href="./assets/app.css"><script defer src="./assets/app.js?v=20261223-4"></script>
+<link rel="stylesheet" href="./assets/app.e1410aa0b01c2782.css"><script defer src="./assets/app.8fec926020a2595c.js"></script>
 </head>
 <body>
 <div id="app">
@@ -21,7 +21,11 @@
     <button id="link" class="primary" disabled>Загрузка…</button>
     <button id="retry-load" class="quiet" hidden>Повторить загрузку</button>
     <button id="direct-load" class="quiet" hidden>Открыть через сервер</button>
-    <a id="open-in-max" class="primary max-launch" href="https://max.ru/id665813437489_bot?startapp" hidden>Открыть в MAX</a>
+    <a id="open-browser-client" class="primary max-launch" hidden>Открыть Telegram в браузере</a>
+    <p id="standalone-status" role="status" hidden></p>
+    <a id="open-web-max" class="quiet max-launch" href="https://web.max.ru/" hidden>Войти через MAX в браузере</a>
+    <a id="open-in-max" class="quiet max-launch" href="https://max.ru/id665813437489_bot?startapp" hidden>Открыть в приложении MAX</a>
+    <p id="browser-entry-help" class="fine" hidden>MAX — альтернативный способ запуска.</p>
     <div id="qr-panel" hidden>
       <img id="qr" alt="QR-код для входа в Telegram" width="224" height="224">
       <p>На другом экране откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте код.</p>
@@ -36,20 +40,34 @@
     <button id="cancel" class="quiet" hidden>Отменить подключение</button>
     <p class="fine">Независимый клиент. Не является официальным приложением Telegram или MAX.</p>
   </section>
+  <div id="sync-bar" hidden><small id="sync-label" role="status">Загрузка чатов…</small><button id="refresh-chats" type="button" class="quiet">Обновить</button></div>
   <main id="workspace" hidden>
     <aside class="left" aria-label="Список чатов">
       <div class="searchline"><h1>Чаты</h1><input id="search" type="search" placeholder="Найти среди чатов" aria-label="Найти среди чатов"></div>
+      <div id="dialog-filters" role="group" aria-label="Фильтр чатов">
+        <button type="button" class="quiet" data-filter="all" aria-pressed="true">Все</button>
+        <button type="button" class="quiet" data-filter="unread" aria-pressed="false">Новые</button>
+        <button type="button" class="quiet" data-filter="draft" aria-pressed="false">Черновики</button>
+      </div>
       <ul id="dialogs"></ul>
     </aside>
     <article class="right" aria-label="Переписка">
-      <header class="room"><button id="back" class="quiet" aria-label="К списку чатов">← Чаты</button><span id="room-avatar" hidden></span><h2 id="room-name">Выберите чат</h2></header>
-      <div id="timeline"><button id="older" class="quiet" hidden>Раньше</button><ul id="messages"></ul><p id="blank">Откройте диалог, чтобы увидеть историю.</p></div>
+      <header class="room"><button id="back" class="quiet" aria-label="К списку чатов">← Чаты</button><span id="room-avatar" hidden></span><h2 id="room-name">Выберите чат</h2><button id="find-message" class="quiet" type="button" aria-expanded="false" aria-controls="message-search" hidden>Поиск</button></header>
+      <div id="message-search" hidden><div class="message-search-line"><input id="message-query" type="search" placeholder="Поиск по загруженной истории" aria-label="Поиск сообщений" autocomplete="off"><button id="message-prev" class="quiet" type="button" aria-label="Предыдущее совпадение" disabled>↑</button><button id="message-next" class="quiet" type="button" aria-label="Следующее совпадение" disabled>↓</button><button id="message-close" class="quiet" type="button" aria-label="Закрыть поиск">×</button></div><small id="message-search-count" role="status">Поиск только в загруженной истории.</small></div>
+      <div id="timeline"><button id="older" class="quiet" hidden>Раньше</button><p id="history-limit" class="fine" role="status" hidden>Загружено 240 сообщений. Более раннюю историю можно открыть в Telegram.</p><ul id="messages"></ul><p id="blank">Откройте диалог, чтобы увидеть историю.</p></div>
+      <button id="jump-latest" type="button" class="quiet" hidden>↓ К новым сообщениям</button>
       <form id="composer" hidden>
         <label class="sr-only" for="write">Сообщение</label>
         <textarea id="write" rows="1" maxlength="4096" placeholder="Сообщение"></textarea>
-        <button class="primary" id="send">Отправить</button>
+        <button class="primary" id="send" disabled>Отправить</button>
+        <small id="send-status" role="status" hidden></small>
       </form>
     </article>
   </main>
 </div>
+<dialog id="photo-viewer" aria-labelledby="photo-viewer-title">
+  <div class="photo-viewer-bar"><strong id="photo-viewer-title">Фото</strong><button id="photo-viewer-close" type="button" class="quiet" aria-label="Закрыть фото">×</button></div>
+  <img id="photo-viewer-image" alt="Просмотр фото из Telegram">
+  <div class="photo-viewer-bar"><button id="photo-viewer-prev" type="button" class="quiet" aria-label="Предыдущее фото">←</button><small id="photo-viewer-count" role="status"></small><button id="photo-viewer-next" type="button" class="quiet" aria-label="Следующее фото">→</button></div>
+</dialog>
 </body></html>
