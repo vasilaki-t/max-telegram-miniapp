@@ -281,6 +281,9 @@ async function refreshState(){
   if(state.phase==="linked"&&before!=="linked"){await listDialogs();await showNotifications();}
 }
 async function boot(){
+  if(location.protocol!=="https:"&&location.hostname==="max.vasilaki.ru"){
+    location.replace("https://vasilaki-t.github.io/max-telegram-direct/"+location.hash);return;
+  }
   notice();show("retry-load",false);if(el("direct-load"))show("direct-load",false);el("link").disabled=true;
   if(el("open-in-max"))show("open-in-max",false);
   const init=launchData();
