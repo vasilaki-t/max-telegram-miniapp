@@ -11,11 +11,15 @@ const dateFormat=new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit
 const show=(id,on)=>{el(id).hidden=!on;};
 function notice(text=""){el("banner").textContent=text;show("banner",!!text);}
 function apiUrl(path){return apiOrigin+"/api/"+path;}
+function timeoutSignal(ms){
+  if(typeof AbortSignal.timeout==="function")return AbortSignal.timeout(ms);
+  const controller=new AbortController();setTimeout(()=>controller.abort(),ms);return controller.signal;
+}
 async function configureApi(){
   const link=document.querySelector('meta[name="api-origin-config"]');
   if(!link)return;
   const configUrl=new URL(link.content,location.href);configUrl.searchParams.set("v",String(Date.now()));
-  const response=await fetch(configUrl.href,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+  const response=await fetch(configUrl.href,{cache:"no-store",credentials:"omit",signal:timeoutSignal(15000)});
   if(!response.ok)throw new Error("Сервер Telegram временно недоступен. Откройте приложение позже.");
   const config=await response.json(), candidate=new URL(config.apiOrigin);
   if(candidate.protocol!=="https:"||!candidate.hostname.endsWith(".trycloudflare.com")||candidate.origin!==config.apiOrigin)
@@ -26,7 +30,9 @@ async function api(path,method="GET",data){
   const hdr={Accept:"application/json"};
   if(access)hdr.Authorization="Bearer "+access;
   if(method==="POST")hdr["Content-Type"]="application/json";
-  const r=await fetch(apiUrl(path),{method,headers:hdr,credentials:"include",cache:"no-store",signal:AbortSignal.timeout(28000),...(method==="POST"?{body:JSON.stringify(data??{})}:{})});
+  let r;
+  try{r=await fetch(apiUrl(path),{method,headers:hdr,credentials:"include",cache:"no-store",signal:timeoutSignal(28000),...(method==="POST"?{body:JSON.stringify(data??{})}:{})});}
+  catch{throw new Error("Не удалось связаться с сервером Telegram. Попробуйте ещё раз.");}
   if(!r.ok){
     let msg="Не удалось выполнить запрос.";
     try{msg=(await r.json()).detail??msg;}catch{}
@@ -249,7 +255,7 @@ async function refreshState(){
   if(state.phase==="linked"&&before!=="linked"){await listDialogs();await showNotifications();}
 }
 async function boot(){
-  notice();
+  notice();show("retry-load",false);el("link").disabled=true;
   try{
     await configureApi();
     demo=(await api("mode")).demo;
@@ -257,7 +263,8 @@ async function boot(){
     // Decode only the outer WebAppData fragment and transmit the inner string unchanged.
     const init=typeof globalThis.WebApp?.initData==="string"&&globalThis.WebApp.initData
       ? globalThis.WebApp.initData : frag.get("WebAppData")||"";
-    if(!demo&&!init){
+    if(access){await api("web/session");}
+    else if(!demo&&!init){
       try{await api("web/session");}catch(e){gate({phase:"idle"});el("gate-copy").textContent="Откройте приложение из подключённого бота MAX.";throw e;}
     }else{
       const auth=await api("auth","POST",{init_data:demo?"":init});access=auth.access;
@@ -265,9 +272,14 @@ async function boot(){
     if(init && location.hash)try{historyReplace();}catch{}
     booted=true;el("subtitle").textContent=demo?"Демо · без реальных сообщений":"Ваши чаты · приватный пилот";
     await refreshState();
-  }catch(e){handle(e);}
+  }catch(e){
+    if(e.status===401)access="";
+    booted=false;el("link").disabled=true;el("link").textContent="Вход недоступен";
+    show("retry-load",true);handle(e);
+  }
 }
 function historyReplace(){globalThis.history.replaceState(null,"",location.pathname+location.search);}
+el("retry-load").addEventListener("click",()=>void boot());
 el("link").addEventListener("click",async()=>{
   if(busy||!booted)return;busy=true;notice();el("link").disabled=true;
   try{gate(await api("telegram/qr","POST"));if(phase==="linked"){await listDialogs();await showNotifications();}}
@@ -330,7 +342,7 @@ el("messages").addEventListener("click",async(e)=>{
   b.disabled=true;
   try{
     const headers=access?{Authorization:"Bearer "+access}:{};
-    const r=await fetch(apiUrl(route(peer)+"/file/"+b.dataset.file),{headers,credentials:"include",signal:AbortSignal.timeout(25000)});
+    const r=await fetch(apiUrl(route(peer)+"/file/"+b.dataset.file),{headers,credentials:"include",signal:timeoutSignal(25000)});
     if(!r.ok)throw new Error("Не удалось скачать вложение.");
     const blob=await r.blob(), url=URL.createObjectURL(blob), a=node("a");
     a.href=url;a.download=r.headers.get("Content-Disposition")?.match(/filename="([A-Za-z0-9._-]+)"/)?.[1]||"telegram.bin";
