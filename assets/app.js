@@ -11,6 +11,32 @@ const dateFormat=new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit
 const show=(id,on)=>{el(id).hidden=!on;};
 function notice(text=""){el("banner").textContent=text;show("banner",!!text);}
 function apiUrl(path){return apiOrigin+"/api/"+path;}
+function apiCredentials(){return apiOrigin===location.origin?"same-origin":"omit";}
+function launchData(){
+  const bridge=globalThis.WebApp?.initData;
+  if(typeof bridge==="string"&&bridge)return bridge;
+  function fromHash(hash){
+    const values=new URLSearchParams(hash.replace(/^#/,"")).getAll("WebAppData");
+    return values.length===1?values[0]:"";
+  }
+  const current=fromHash(location.hash);
+  if(current)return current;
+  try{
+    const navigation=performance.getEntriesByType("navigation")[0];
+    return navigation?fromHash(new URL(navigation.name).hash):"";
+  }catch{return "";}
+}
+function showMaxLaunch(){
+  const link=el("open-in-max");
+  if(!link?.getAttribute("href"))return false;
+  notice();booted=false;
+  show("workspace",false);show("gate",true);show("link",false);show("retry-load",false);
+  if(el("direct-load"))show("direct-load",false);
+  el("gate-title").textContent="Откройте приложение в MAX";
+  el("gate-copy").textContent="Чтобы войти, запустите мини-приложение из своего бота MAX.";
+  show("open-in-max",true);
+  return true;
+}
 function timeoutSignal(ms){
   if(typeof AbortSignal.timeout==="function")return AbortSignal.timeout(ms);
   const controller=new AbortController();setTimeout(()=>controller.abort(),ms);return controller.signal;
@@ -31,7 +57,7 @@ async function api(path,method="GET",data){
   if(access)hdr.Authorization="Bearer "+access;
   if(method==="POST")hdr["Content-Type"]="application/json";
   let r;
-  try{r=await fetch(apiUrl(path),{method,headers:hdr,credentials:"include",cache:"no-store",signal:timeoutSignal(28000),...(method==="POST"?{body:JSON.stringify(data??{})}:{})});}
+  try{r=await fetch(apiUrl(path),{method,headers:hdr,credentials:apiCredentials(),cache:"no-store",signal:timeoutSignal(28000),...(method==="POST"?{body:JSON.stringify(data??{})}:{})});}
   catch{throw new Error("Не удалось связаться с сервером Telegram. Попробуйте ещё раз.");}
   if(!r.ok){
     let msg="Не удалось выполнить запрос.";
@@ -118,7 +144,7 @@ async function processPictures(){
       const timer=setTimeout(()=>controller.abort(),25000);
       try{
         const headers=access?{Authorization:"Bearer "+access}:{};
-        const r=await fetch(apiUrl(job.path),{headers,credentials:"include",cache:"no-store",signal:controller.signal});
+        const r=await fetch(apiUrl(job.path),{headers,credentials:apiCredentials(),cache:"no-store",signal:controller.signal});
         if(epoch!==pictureEpoch)continue;
         if(r.status===429){
           pictureBlockedUntil=Date.now()+Math.max(5,Number(r.headers.get("Retry-After"))||60)*1000;
@@ -255,14 +281,13 @@ async function refreshState(){
   if(state.phase==="linked"&&before!=="linked"){await listDialogs();await showNotifications();}
 }
 async function boot(){
-  notice();show("retry-load",false);el("link").disabled=true;
+  notice();show("retry-load",false);if(el("direct-load"))show("direct-load",false);el("link").disabled=true;
+  if(el("open-in-max"))show("open-in-max",false);
+  const init=launchData();
+  if(!access&&!init&&showMaxLaunch())return;
   try{
     await configureApi();
     demo=(await api("mode")).demo;
-    const frag=new URLSearchParams(location.hash.slice(1)); 
-    // Decode only the outer WebAppData fragment and transmit the inner string unchanged.
-    const init=typeof globalThis.WebApp?.initData==="string"&&globalThis.WebApp.initData
-      ? globalThis.WebApp.initData : frag.get("WebAppData")||"";
     if(access){await api("web/session");}
     else if(!demo&&!init){
       try{await api("web/session");}catch(e){gate({phase:"idle"});el("gate-copy").textContent="Откройте приложение из подключённого бота MAX.";throw e;}
@@ -275,11 +300,20 @@ async function boot(){
   }catch(e){
     if(e.status===401)access="";
     booted=false;el("link").disabled=true;el("link").textContent="Вход недоступен";
-    show("retry-load",true);handle(e);
+    show("retry-load",true);
+    if(el("direct-load"))show("direct-load",apiOrigin!==location.origin&&!access);
+    handle(e);
   }
 }
 function historyReplace(){globalThis.history.replaceState(null,"",location.pathname+location.search);}
 el("retry-load").addEventListener("click",()=>void boot());
+el("direct-load")?.addEventListener("click",()=>{
+  if(apiOrigin===location.origin)return;
+  const launch=new URLSearchParams(location.hash.slice(1));
+  if(!launch.get("WebAppData")){const data=launchData();if(data)launch.set("WebAppData",data);}
+  if(!launch.get("WebAppData")){notice("Закройте приложение и откройте его заново из MAX.");return;}
+  const target=new URL(apiOrigin);target.hash=launch.toString();location.replace(target.href);
+});
 el("link").addEventListener("click",async()=>{
   if(busy||!booted)return;busy=true;notice();el("link").disabled=true;
   try{gate(await api("telegram/qr","POST"));if(phase==="linked"){await listDialogs();await showNotifications();}}
@@ -342,7 +376,7 @@ el("messages").addEventListener("click",async(e)=>{
   b.disabled=true;
   try{
     const headers=access?{Authorization:"Bearer "+access}:{};
-    const r=await fetch(apiUrl(route(peer)+"/file/"+b.dataset.file),{headers,credentials:"include",signal:timeoutSignal(25000)});
+    const r=await fetch(apiUrl(route(peer)+"/file/"+b.dataset.file),{headers,credentials:apiCredentials(),signal:timeoutSignal(25000)});
     if(!r.ok)throw new Error("Не удалось скачать вложение.");
     const blob=await r.blob(), url=URL.createObjectURL(blob), a=node("a");
     a.href=url;a.download=r.headers.get("Content-Disposition")?.match(/filename="([A-Za-z0-9._-]+)"/)?.[1]||"telegram.bin";

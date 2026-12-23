@@ -17,3 +17,5 @@
 #room-avatar{flex:none;display:block}.room .avatar{width:38px;height:38px;font-size:.9rem}
 .photo-preview{width:min(240px,100%);aspect-ratio:4/3;display:grid;place-items:center;margin:3px 0 6px;overflow:hidden;border-radius:9px;background:var(--paper);color:var(--dim);font-size:.88rem}
 .photo-preview img{width:100%;height:100%;object-fit:contain;display:block}
+.max-launch{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:10px;text-decoration:none;font-weight:600}
+.max-launch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark"><title>Telegram в MAX</title>
-<link rel="stylesheet" href="./assets/app.css"><script defer src="./assets/app.js"></script>
+<link rel="stylesheet" href="./assets/app.css"><script defer src="./assets/app.js?v=20261223-3"></script>
 </head>
 <body>
 <div id="app">
@@ -20,6 +20,8 @@
     <p id="gate-copy">Войдите по QR-коду. Сообщения остаются в вашем Telegram; в MAX-чаты они не пересылаются.</p>
     <button id="link" class="primary" disabled>Загрузка…</button>
     <button id="retry-load" class="quiet" hidden>Повторить загрузку</button>
+    <button id="direct-load" class="quiet" hidden>Открыть через сервер</button>
+    <a id="open-in-max" class="primary max-launch" href="https://max.ru/id665813437489_bot?startapp" hidden>Открыть в MAX</a>
     <div id="qr-panel" hidden>
       <img id="qr" alt="QR-код для входа в Telegram" width="224" height="224">
       <p>На другом экране откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте код.</p>
