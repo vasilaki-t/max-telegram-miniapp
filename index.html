@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="api-origin-config" content="./api-origin.json">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark"><title>Telegram в MAX</title>
+<link rel="stylesheet" href="./assets/app.css"><script defer src="./assets/app.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">✈</span><div><strong>Telegram в MAX</strong><small id="subtitle">Приватный клиент</small></div></div>
+    <div class="top-actions"><button id="notify" class="quiet" aria-pressed="false" hidden>Уведомления</button><button id="unlink" class="quiet" hidden>Отключить</button></div>
+  </header>
+  <p id="banner" role="status" hidden></p>
+  <section id="gate" aria-label="Вход" class="gate">
+    <h1 id="gate-title">Подключите Telegram</h1>
+    <p id="gate-copy">Войдите по QR-коду. Сообщения остаются в вашем Telegram; в MAX-чаты они не пересылаются.</p>
+    <button id="link" class="primary" disabled>Загрузка…</button>
+    <div id="qr-panel" hidden>
+      <img id="qr" alt="QR-код для входа в Telegram" width="224" height="224">
+      <p>На другом экране откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте код.</p>
+      <small id="expiry" role="status"></small>
+    </div>
+    <form id="password-panel" hidden>
+      <label for="password">Пароль двухэтапной проверки Telegram</label>
+      <input id="password" type="password" maxlength="512" autocomplete="current-password">
+      <p>Вводите только в своём приватном экземпляре. Пароль не сохраняется.</p>
+      <button class="primary">Подтвердить вход</button>
+    </form>
+    <button id="cancel" class="quiet" hidden>Отменить подключение</button>
+    <p class="fine">Независимый клиент. Не является официальным приложением Telegram или MAX.</p>
+  </section>
+  <main id="workspace" hidden>
+    <aside class="left" aria-label="Список чатов">
+      <div class="searchline"><h1>Чаты</h1><input id="search" type="search" placeholder="Найти среди чатов" aria-label="Найти среди чатов"></div>
+      <ul id="dialogs"></ul>
+    </aside>
+    <article class="right" aria-label="Переписка">
+      <header class="room"><button id="back" class="quiet" aria-label="К списку чатов">← Чаты</button><span id="room-avatar" hidden></span><h2 id="room-name">Выберите чат</h2></header>
+      <div id="timeline"><button id="older" class="quiet" hidden>Раньше</button><ul id="messages"></ul><p id="blank">Откройте диалог, чтобы увидеть историю.</p></div>
+      <form id="composer" hidden>
+        <label class="sr-only" for="write">Сообщение</label>
+        <textarea id="write" rows="1" maxlength="4096" placeholder="Сообщение"></textarea>
+        <button class="primary" id="send">Отправить</button>
+      </form>
+    </article>
+  </main>
+</div>
+</body></html>
